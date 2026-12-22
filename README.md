@@ -59,3 +59,4 @@ Use GitHub branches and commits so each member's work is visible. Keep the datas
 =======
 # FoodCalorieEstimator
 >>>>>>> 9b2d2b06aa89935078e5af14181b55c12ae7bcc8
+# Pattern-Recognition-Project
