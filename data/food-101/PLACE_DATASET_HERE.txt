@@ -1,0 +1,1 @@
+Place the extracted Food-101 images/ and meta/ directories here. Dataset is not bundled in this source package.

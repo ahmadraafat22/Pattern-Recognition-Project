@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Food Calorie Estimator</title>
+<style>
+:root{--orange:#f7941d;--ink:#20232b;--muted:#747b88;--line:#e8eaf0;--bg:#f5f6f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+header{background:#20232b;color:white;padding:18px 4%;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:2}
+.brand{font-size:20px;font-weight:800}.brand span{color:var(--orange)}.top-actions{display:flex;gap:12px;align-items:center}
+main{max-width:1400px;margin:28px auto;padding:0 22px}.layout{display:grid;grid-template-columns:220px 1fr;gap:22px}
+nav,.panel,.stat{background:white;border:1px solid var(--line);border-radius:14px}
+nav{padding:12px;height:max-content;position:sticky;top:90px}nav button{width:100%;text-align:left;background:none;color:#454b56;padding:11px;border-radius:9px}
+nav button.active,nav button:hover{background:#fff3e5;color:#9a5200}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--orange);color:#20180f;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eef0f4;color:#303540}.danger{background:#fee9e6;color:#a52c20}
+h1{font-size:26px;margin:0 0 5px}h2{font-size:18px;margin:0 0 14px}.sub{color:var(--muted);margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.stat{padding:16px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:26px;margin-top:4px}
+.panel{padding:20px;margin-bottom:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+input,select{padding:10px;border:1px solid var(--line);border-radius:8px;background:white;max-width:100%}
+input[type=file]{width:100%}.muted{color:var(--muted)}.notice{padding:12px;background:#fff6e9;border-radius:9px;color:#86500e;margin-top:12px}
+.error{color:#b42318}.success{color:#18794e}.hidden{display:none}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+canvas{max-width:100%;height:260px}.empty{padding:26px;text-align:center;color:var(--muted);background:#fafbfc;border:1px dashed #d8dce4;border-radius:10px}
+.result{font-size:18px;font-weight:700}.result strong{color:#b96700;font-size:30px}
+footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}nav{position:static;display:flex;overflow:auto}nav button{white-space:nowrap;width:auto}.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}header{position:static}}
+</style>
+</head>
+<body>
+<header><div class="brand">🍽️ Food<span>Calorie</span> Estimator</div><div class="top-actions"><span>Predictions: <b id="predictionCount">0</b></span><button class="danger" id="resetBtn">↻ Reset</button></div></header>
+<main><div class="layout">
+<nav id="nav">
+<button class="active" data-page="home">Overview</button><button data-page="knn">KNN</button><button data-page="svm">SVM</button><button data-page="kmeans">K-Means</button><button data-page="compare">Compare</button><button data-page="test">Test Image</button><button data-page="validate">Validation</button><button data-page="history">History</button>
+</nav>
+<section>
+<div id="globalError" class="error"></div>
+<section class="page" id="page-home">
+<h1>Food Recognition Dashboard</h1><p class="sub">Classical Pattern Recognition: KNN · SVM · K-Means</p>
+<div class="stats">
+<div class="stat"><small>Train images</small><strong id="trainCount">0</strong></div><div class="stat"><small>Test images</small><strong id="testCount">0</strong></div><div class="stat"><small>Food classes</small><strong id="classCount">0</strong></div><div class="stat"><small>Predictions this session</small><strong id="homePredictions">0</strong></div>
+</div>
+<div class="panel"><h2>Project readiness</h2><p id="datasetStatus" class="muted">No data available yet.</p><p id="nutritionStatus" class="muted">Nutrition table: not ready</p><p>Training status: <b id="trainingStatus">idle</b></p><div class="row"><button id="refreshBtn" class="secondary">Check Dataset</button><button id="trainBtn" disabled>Train models</button></div><p class="muted" id="trainMessage">Add Food-101 and complete the nutrition CSV before training.</p></div>
+<div class="panel"><div class="row"><a href="http://127.0.0.1:5000/api/history.csv">Export history as CSV</a></div><div id="historyContent" class="empty">لا توجد بيانات بعد</div></div>
+</section>
+<section class="page hidden" id="page-knn"><h1>KNN Evaluation</h1><p class="sub">Test-set metrics and five-fold stratified cross-validation.</p><div id="knnContent" class="empty">لا توجد بيانات بعد</div></section>
+<section class="page hidden" id="page-svm"><h1>SVM Evaluation</h1><p class="sub">Test-set metrics and five-fold stratified cross-validation.</p><div id="svmContent" class="empty">لا توجد بيانات بعد</div></section>
+<section class="page hidden" id="page-kmeans"><h1>K-Means Clustering</h1><p class="sub">Unsupervised visual grouping and cluster nutrition analysis.</p><div id="kmeansContent" class="empty">لا توجد بيانات بعد</div></section>
+<section class="page hidden" id="page-compare"><h1>Model Comparison</h1><p class="sub">Metrics are read from the trained models' evaluation output.</p><div id="compareContent" class="empty">لا توجد بيانات بعد</div></section>
+<section class="page hidden" id="page-test"><h1>Test a new food image</h1><p class="sub">Upload a JPG or PNG image for a real model prediction.</p><div class="panel"><form id="predictForm"><label>📷 Upload a new image to test</label><input id="imageFile" name="file" type="file" accept="image/png,image/jpeg" required><div class="row"><label>Model <select id="modelChoice"><option>KNN</option><option selected>SVM</option><option>K-Means</option></select></label><label>Serving weight (grams, optional) <input id="grams" type="number" min="1" step="1" placeholder="Use documented default"></label><button id="predictBtn" disabled>Predict calories</button></div></form><div id="predictionResult" class="empty">Train models to enable image prediction.</div></div></section>
+<section class="page hidden" id="page-validate"><h1>Live validation</h1><p class="sub">Evaluate selected trained classifier on random held-out test images.</p><div class="panel"><div class="row"><label>Model <select id="validateModel"><option>KNN</option><option>SVM</option></select></label><label>Images <input id="validateN" type="number" min="1" max="500" value="50"></label><button id="validateBtn" disabled>Run validation</button></div><div id="validationResult" class="empty">لا توجد بيانات بعد</div></div></section>
+<section class="page hidden" id="page-history"><h1>Prediction history</h1><p class="sub">Predictions performed in this server session.</p><div class="panel"><div class="row"><a href="/api/history.csv">Export history as CSV</a></div><div id="historyContent" class="empty">لا توجد بيانات بعد</div></div></section>
+</section></div></main><footer>Food Calorie Estimator · Educational estimate only — not dietary or medical advice.</footer>
+<script>
+const $ = id => document.getElementById(id);
+const API_BASE = 'http://127.0.0.1:5000';
+let metrics = null, statusData = null;
+async function api(url, options={}) {
+  const response = await fetch(API_BASE + url, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+function esc(value){return String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function metricCard(label,value){return `<div class="stat"><small>${esc(label)}</small><strong>${Number(value||0).toFixed(3)}</strong></div>`;}
+function table(headers, rows){if(!rows.length)return '<div class="empty">لا توجد بيانات بعد</div>';return `<table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;}
+function drawModel(name){
+ const target=$(name.toLowerCase()+'Content'), m=metrics?.models?.[name];
+ if(!m){target.innerHTML='<div class="empty">لا توجد بيانات بعد</div>';return;}
+ const cards=[['Accuracy',m.accuracy],['Precision (macro)',m.precision_macro],['Recall (macro)',m.recall_macro],['F1 (macro)',m.f1_macro],['F1 (weighted)',m.f1_weighted]];
+ target.innerHTML=`<div class="stats">${cards.map(x=>metricCard(x[0],x[1])).join('')}</div><div class="panel"><h2>Best parameters</h2><pre>${esc(JSON.stringify(m.best_params,null,2))}</pre><h2>5-fold CV accuracy</h2>${table(['Fold','Accuracy'],(m.cv_scores||[]).map((v,i)=>[i+1,v.toFixed(4)]))}</div><div class="panel"><h2>Confusion matrix</h2>${table(['Actual / predicted',...(metrics.classes||[])],(m.confusion_matrix||[]).map((row,i)=>[metrics.classes[i],...row]))}</div>`;
+}
+function drawKmeans(){
+ const k=metrics?.kmeans, target=$('kmeansContent');
+ if(!k || !metrics.trained){target.innerHTML='<div class="empty">لا توجد بيانات بعد</div>';return;}
+ const rows=Object.entries(k.clusters||{}).map(([id,c])=>[id,c.size,c.majority_class,(c.purity*100).toFixed(1)+'%',c.mean_kcal_per_100g.toFixed(1),c.mean_default_serving_g.toFixed(1)]);
+ target.innerHTML=`<div class="stats">${metricCard('Test silhouette',k.silhouette_test)}${metricCard('ARI',k.ari_test)}${metricCard('NMI',k.nmi_test)}</div><div class="panel"><h2>Clusters</h2>${table(['Cluster','Size','Majority class','Purity','Mean kcal / 100g','Mean serving g'],rows)}</div><div class="panel"><h2>Elbow / Silhouette values</h2>${table(['K','Inertia','Silhouette'],(k.elbow.k||[]).map((v,i)=>[v,k.elbow.inertia[i].toFixed(2),k.elbow.silhouette[i].toFixed(4)]))}</div>`;
+}
+function drawCompare(){
+  const target=$('compareContent');
+  if(!metrics?.trained || !metrics?.models){target.innerHTML='<div class="empty">لا توجد بيانات بعد</div>';return;}
+  const fmt=v=>(typeof v==='number' && Number.isFinite(v))?v.toFixed(4):'N/A';
+  target.innerHTML=table(['Model','Accuracy','Precision macro','Recall macro','F1 macro','F1 weighted','Prediction seconds'],['KNN','SVM'].map(n=>{const m=metrics.models[n]||{};return [n,fmt(m.accuracy),fmt(m.precision_macro),fmt(m.recall_macro),fmt(m.f1_macro),fmt(m.f1_weighted),fmt(m.predict_seconds)];}));
+}
+function drawHistory(history){
+ $('historyContent').innerHTML=history.length?table(['#','Model','Predicted class','Estimated kcal'],history.map(x=>[x.n,x.model,x.label,x.kcal])):'<div class="empty">لا توجد بيانات بعد</div>';
+}
+async function refresh(){
+ try{
+  [statusData,metrics]=await Promise.all([api('/api/status'),api('/api/metrics')]);
+  $('trainCount').textContent=statusData.train_images||0;$('testCount').textContent=statusData.test_images||0;
+  $('classCount').textContent=statusData.dataset_loaded?statusData.classes:0;
+  $('predictionCount').textContent=statusData.predictions_count||0;$('homePredictions').textContent=statusData.predictions_count||0;
+  $('datasetStatus').textContent=statusData.dataset_loaded?`Dataset found: ${statusData.train_images} train / ${statusData.test_images} test images.`:'Dataset unavailable. Add Food-101 images/ and meta/ directories.';
+  $('nutritionStatus').textContent='Nutrition table: '+(statusData.calories_table_ready?'complete':'incomplete');
+  $('trainingStatus').textContent=statusData.training;
+  $('trainBtn').disabled=!statusData.dataset_loaded||!statusData.calories_table_ready||statusData.training==='running';
+  $('predictBtn').disabled=!statusData.models_trained;
+  $('validateBtn').disabled=!statusData.models_trained;
+  $('trainMessage').textContent=statusData.error|| (statusData.training==='running'?'Training is running. Refresh to check progress.':'');
+  const distEl = $('distribution');
+if (distEl) {
+  distEl.innerHTML = metrics?.counts?.per_class_train ? table(['Class','Train images'],Object.entries(metrics.counts.per_class_train)) : '<div class="empty">لا توجد بيانات بعد</div>';
+}
+  drawModel('KNN');drawModel('SVM');drawKmeans();drawCompare();
+  $('globalError').textContent=statusData.error||'';
+ }catch(e){$('globalError').textContent=e.message;}
+}
+document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
+ document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$('page-'+btn.dataset.page).classList.remove('hidden');
+}));
+$('refreshBtn').onclick=refresh;
+$('trainBtn').onclick=async()=>{try{await api('/api/train',{method:'POST'});await refresh();}catch(e){$('trainMessage').textContent=e.message;}};
+$('predictForm').onsubmit=async e=>{
+ e.preventDefault();const file=$('imageFile').files[0];if(!file)return;
+ const form=new FormData();form.append('file',file);form.append('model',$('modelChoice').value);if($('grams').value)form.append('grams',$('grams').value);
+ $('predictionResult').textContent='Predicting…';
+ try{
+  const result=await api('/api/predict-image',{method:'POST',body:form});
+  $('predictionResult').innerHTML=`<p class="result">Detected: ${esc(result.class||result.majority_class)}<br>Estimated calories: <strong>${esc(result.kcal)} kcal</strong></p><p>Confidence / cluster purity: ${((result.confidence||0)*100).toFixed(1)}%</p><p>Serving: ${esc(result.grams)} g (${esc(result.grams_source)}) · ${esc(result.kcal_per_100g)} kcal / 100g</p>${result.top3?table(['Class','Confidence'],result.top3.map(x=>[x.class,(x.confidence*100).toFixed(1)+'%'])):''}<div class="notice">Approximate estimate for educational purposes only. Not dietary or medical advice.</div>`;
+  await refresh();drawHistory((await api('/api/status')).predictions_count?window.lastHistory||[]:[]);
+ }catch(err){$('predictionResult').innerHTML=`<p class="error">${esc(err.message)}</p>`;}
+};
+$('validateBtn').onclick=async()=>{
+ $('validationResult').textContent='Validating…';
+ try{const d=await api('/api/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:$('validateModel').value,n:$('validateN').value})});
+ $('validationResult').innerHTML=`<p class="result">${d.correct} / ${d.tested} correct · ${(d.accuracy*100).toFixed(2)}% accuracy</p>${table(['Actual','Predicted','Correct'],d.rows.map(r=>[r.true,r.pred,r.correct?'Yes':'No']))}`;
+ }catch(e){$('validationResult').textContent=e.message;}
+};
+$('resetBtn').onclick=async()=>{
+ const wipe=confirm('Also delete trained models and saved evaluation results? Choose OK to delete them, Cancel to keep them.');
+ if(!confirm('Reset prediction counter, history and current session?'))return;
+ try{await api('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({wipe_models:wipe})});$('predictionResult').innerHTML='<div class="empty">لا توجد بيانات بعد</div>';refresh();}catch(e){$('globalError').textContent=e.message;}
+};
+refresh();setInterval(refresh,10000);
+</script></body></html>

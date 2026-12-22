@@ -1,0 +1,13 @@
+class,kcal_per_100g,default_serving_g,source_url
+pizza,266,86,https://fdc.nal.usda.gov/food-details/2708614/nutrients
+sushi,94,180,https://fdc.nal.usda.gov/food-details/2708959/nutrients
+french_fries,225,110,https://fdc.nal.usda.gov/food-details/2709456/nutrients
+ice_cream,221,120,https://fdc.nal.usda.gov/food-details/2705629/nutrients
+donuts,426,75,https://fdc.nal.usda.gov/food-details/2708062/nutrients
+waffles,309,75,https://fdc.nal.usda.gov/food-details/2708312/nutrients
+caesar_salad,202,"108,",https://fdc.nal.usda.gov/food-details/2709591/nutrients
+fried_rice,174,198,https://fdc.nal.usda.gov/food-details/2708952/nutrients
+omelette,185,110,https://fdc.nal.usda.gov/food-details/2707198/nutrients
+edamame,140,160,https://fdc.nal.usda.gov/food-details/2707436/nutrients
+spaghetti_bolognese,121,250,https://fdc.nal.usda.gov/food-details/167680/nutrients
+hamburger,288,145,https://fdc.nal.usda.gov/food-details/2706920/nutrients
